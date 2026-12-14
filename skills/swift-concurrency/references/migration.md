@@ -189,6 +189,20 @@ func fetchImage(urlRequest: URLRequest) async throws -> UIImage {
 }
 ```
 
+**Resume exactly once**: every path through the callback must call `resume` exactly once. Resuming twice traps (`SWIFT TASK CONTINUATION MISUSE: ... tried to resume its continuation more than once`); never resuming hangs the caller.
+
+```swift
+load { result in
+    switch result {
+    case .success(let items): continuation.resume(returning: items)
+    case .failure(let error): continuation.resume(throwing: error)
+    }
+    // No extra resume after the switch, even for "empty" results
+}
+```
+
+Prefer `continuation.resume(with: result)` when the callback hands you a `Result`. With early exits, `return` after each `resume`.
+
 **Benefits**:
 - Colleagues can start using async/await immediately
 - You can migrate callers before rewriting implementation

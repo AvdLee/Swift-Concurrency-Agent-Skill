@@ -537,7 +537,8 @@ Need to share type across isolation domains?
 │  ├─ Needs mutation?
 │  │  ├─ Can use actor? → Use actor (automatic Sendable)
 │  │  ├─ Main thread only? → @MainActor
-│  │  └─ Has custom lock? → @unchecked Sendable (temporary)
+│  │  ├─ Only state is a Mutex (macOS 15 / iOS 18+)? → final class : Sendable (no @unchecked)
+│  │  └─ Has custom lock (older OS)? → @unchecked Sendable (temporary, document the lock)
 │  └─ Can be struct instead? → Refactor to struct
 │
 └─ Function/closure? → @Sendable attribute

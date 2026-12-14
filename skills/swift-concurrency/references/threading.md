@@ -51,11 +51,11 @@ Swift creates only as many threads as CPU cores. Tasks share these threads effic
 
 ```swift
 func example() async {
-    print("Started on: \(Thread.current)")
+    // Started on some thread in the cooperative pool
     
     try await Task.sleep(for: .seconds(1))
     
-    print("Resumed on: \(Thread.current)") // Likely different thread
+    // Resumed on a likely different thread (don't read Thread.current to check: unavailable in Swift 6 async contexts)
 }
 ```
 
@@ -243,7 +243,7 @@ Tasks run on cooperative thread pool (background threads):
 
 ```swift
 Task {
-    print(Thread.current) // Background thread
+    // Runs on the cooperative thread pool (background thread)
 }
 ```
 
@@ -255,7 +255,7 @@ Use `@MainActor` for main thread:
 @MainActor
 func updateUI() {
     Task {
-        print(Thread.current) // Main thread
+        // Inherits @MainActor: runs on the main thread
     }
 }
 ```
@@ -265,15 +265,15 @@ func updateUI() {
 ```swift
 @MainActor
 func updateUI() {
-    print("Main thread: \(Thread.current)")
+    // Main thread
     
     await backgroundTask() // Switches to background
     
-    print("Back on main: \(Thread.current)") // Returns to main
+    // Back on main: returns to the main actor after the await
 }
 
 func backgroundTask() async {
-    print("Background: \(Thread.current)")
+    // Background: nonisolated, runs off the main actor
 }
 ```
 
@@ -288,7 +288,7 @@ func backgroundTask() async {
 ```swift
 class NotSendable {
     func performAsync() async {
-        print(Thread.current)
+        // Which thread this runs on depends on the caller's isolation
     }
 }
 
@@ -303,7 +303,7 @@ func caller() async {
 
 ### Enabling new behavior
 
-In Xcode 16+:
+In Swift 6.2+ (Xcode 26+):
 
 ```swift
 // Build setting or swift-settings
@@ -317,7 +317,7 @@ Force function to switch away from caller's isolation:
 ```swift
 @concurrent
 func performAsync() async {
-    print(Thread.current) // Always background
+    // Always runs on the cooperative pool (background)
 }
 ```
 
